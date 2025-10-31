@@ -67,34 +67,43 @@ logger.info("Flask application logger explicitly configured for checklist debugg
 # Initialize Flask app
 app = Flask(__name__)
 csrf = CSRFProtect(app)
-app.config['SECRET_KEY'] = 'your-secret-key'
+app.config['SECRET_KEY'] = os.environ.get('FLASK_SECRET_KEY', 'your-secret-key')
 
 # Determine which database to use
-USE_SQLITE = os.environ.get('USE_SQLITE', 'False').lower() == 'true'
-
-if USE_SQLITE:
-    # Configure for SQLite
-    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(os.path.abspath(os.path.dirname(__file__)), 'instance/myapp.db')
-    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-    # SQLite does not require connection pooling options like PostgreSQL
-    app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {}
-    print("Using SQLite database.")
+if 'APPWRITE_DATABASE_HOST' in os.environ:
+    # Appwrite environment detected
+    db_host = os.environ.get('APPWRITE_DATABASE_HOST')
+    db_port = os.environ.get('APPWRITE_DATABASE_PORT')
+    db_user = os.environ.get('APPWRITE_DATABASE_USER')
+    db_password = os.environ.get('APPWRITE_DATABASE_PASSWORD')
+    db_name = os.environ.get('APPWRITE_DATABASE_NAME')
+    app.config['SQLALCHEMY_DATABASE_URI'] = f'postgresql://{db_user}:{db_password}@{db_host}:{db_port}/{db_name}'
+    print("Using Appwrite PostgreSQL database.")
 else:
-    # Configure for PostgreSQL
-    default_pg_uri = 'postgresql://pguser:pgpassword@localhost:5432/myappdb'
-    app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('SQLALCHEMY_DATABASE_URI', default_pg_uri)
-    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-    app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
-        'pool_size': int(os.environ.get('SQLALCHEMY_POOL_SIZE', 10)),
-        'max_overflow': int(os.environ.get('SQLALCHEMY_MAX_OVERFLOW', 20)),
-        'pool_recycle': int(os.environ.get('SQLALCHEMY_POOL_RECYCLE', 300)),
-        'pool_pre_ping': os.environ.get('SQLALCHEMY_POOL_PRE_PING', 'true').lower() == 'true'
-    }
-    print("Using PostgreSQL database.")
+    # Fallback for local development
+    USE_SQLITE = os.environ.get('USE_SQLITE', 'False').lower() == 'true'
+    if USE_SQLITE:
+        # Configure for SQLite
+        app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(os.path.abspath(os.path.dirname(__file__)), 'instance/myapp.db')
+        print("Using SQLite database.")
+    else:
+        # Configure for local PostgreSQL
+        default_pg_uri = 'postgresql://pguser:pgpassword@localhost:5432/myappdb'
+        app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('SQLALCHEMY_DATABASE_URI', default_pg_uri)
+        print("Using local PostgreSQL database.")
+
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+    'pool_size': int(os.environ.get('SQLALCHEMY_POOL_SIZE', 10)),
+    'max_overflow': int(os.environ.get('SQLALCHEMY_MAX_OVERFLOW', 20)),
+    'pool_recycle': int(os.environ.get('SQLALCHEMY_POOL_RECYCLE', 300)),
+    'pool_pre_ping': os.environ.get('SQLALCHEMY_POOL_PRE_PING', 'true').lower() == 'true'
+}
+
 app.config['UPLOAD_FOLDER'] = 'static/images'
 app.config['ALLOWED_EXTENSIONS'] = {'png', 'jpg', 'jpeg', 'pdf'}
 app.config['DRAWING_FOLDER'] = 'static/drawings'
-app.config['SERIALIZER_SECRET_KEY'] = 'your-serializer-secret-key'
+app.config['SERIALIZER_SECRET_KEY'] = os.environ.get('FLASK_SERIALIZER_SECRET_KEY', 'your-serializer-secret-key')
 app.config['REPORT_FOLDER'] = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'reports')
 
 # --- Flask-Mail Configuration ---
