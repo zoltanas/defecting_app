@@ -1,0 +1,34 @@
+{
+    "projects": [
+        {
+            "id": "defect-tracker",
+            "name": "Defect Tracker",
+            "collections": [
+                {
+                    "id": "defects",
+                    "name": "Defects",
+                    "rules": []
+                }
+            ],
+            "functions": [
+                {
+                    "id": "defect-tracker-service",
+                    "name": "Defect Tracker Service",
+                    "runtime": "python-3.9",
+                    "path": ".",
+                    "entrypoint": "entrypoint.sh",
+                    "events": [],
+                    "timeout": 15,
+                    "vars": {
+                        "APPWRITE_DB_HOST": "$project.dbHost",
+                        "APPWRITE_DB_PORT": "$project.dbPort",
+                        "APPWRITE_DB_USER": "$project.dbUser",
+                        "APPWRITE_DB_PASSWORD": "$project.dbPassword",
+                        "APPWRITE_DB_NAME": "appwrite",
+                        "SECRET_KEY": "your-secret-key-in-appwrite-console"
+                    }
+                }
+            ]
+        }
+    ]
+}
